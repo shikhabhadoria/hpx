@@ -65,5 +65,12 @@ int main()
     hpx::string_util::trim(wspaces);
     HPX_TEST(wspaces.empty());
 
+    // char32_t values above 0xFFFF (such as U+10020, whose low 16 bits equal
+    // ' ') must not be treated as whitespace on 16-bit std::wint_t platforms
+    std::u32string u32str(U"  \t\U00010020abc\U00010020\n  ");
+    HPX_TEST(hpx::string_util::trim_copy(u32str) == U"\U00010020abc\U00010020");
+    hpx::string_util::trim(u32str);
+    HPX_TEST(u32str == U"\U00010020abc\U00010020");
+
     return hpx::util::report_errors();
 }

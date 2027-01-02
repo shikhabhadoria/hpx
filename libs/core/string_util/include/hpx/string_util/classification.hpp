@@ -11,6 +11,7 @@
 #include <cctype>
 #include <cwctype>
 #if defined(HPX_HAVE_TEXTUAL_STD_INCLUDES)
+#include <limits>
 #include <memory>
 #include <string>
 #include <type_traits>
@@ -70,8 +71,19 @@ namespace hpx::string_util {
             else
             {
                 using unsigned_char_t = std::make_unsigned_t<Char>;
-                return std::iswspace(static_cast<std::wint_t>(
-                           static_cast<unsigned_char_t>(c))) != 0;
+                using unsigned_wint_t = std::make_unsigned_t<std::wint_t>;
+                constexpr auto max_wint = static_cast<unsigned_wint_t>(
+                    (std::numeric_limits<std::wint_t>::max)());
+                auto const uc = static_cast<unsigned_char_t>(c);
+                if constexpr ((std::numeric_limits<unsigned_char_t>::max)() >
+                    max_wint)
+                {
+                    if (uc > static_cast<unsigned_char_t>(max_wint))
+                    {
+                        return false;
+                    }
+                }
+                return std::iswspace(static_cast<std::wint_t>(uc)) != 0;
             }
         }
     };

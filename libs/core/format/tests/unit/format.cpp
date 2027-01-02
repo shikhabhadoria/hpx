@@ -127,5 +127,27 @@ int main(int, char*[])
         test_bad_format("abc }", 42);
     }
 
+    {
+        // from_string trailing whitespace and non-ASCII / wide trailing chars
+        HPX_TEST_EQ(hpx::util::from_string<int>(std::string("42 \t\n")), 42);
+        HPX_TEST_EQ(
+            hpx::util::from_string<int>(std::string("42\xc3\xa9"), -1), -1);
+        HPX_TEST_EQ(hpx::util::from_string<int>(std::string("42\xff"), -1), -1);
+
+        try
+        {
+            (void) hpx::util::from_string<int>(std::string("42\xff"));
+            HPX_TEST(false);
+        }
+        catch (hpx::util::bad_lexical_cast const&)
+        {
+            HPX_TEST(true);
+        }
+
+        HPX_TEST_EQ(hpx::util::from_string<int>(std::wstring(L"42 \t\n")), 42);
+        HPX_TEST_EQ(
+            hpx::util::from_string<int>(std::wstring(L"42\u0120"), -1), -1);
+    }
+
     return hpx::util::report_errors();
 }

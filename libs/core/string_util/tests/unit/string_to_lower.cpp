@@ -36,5 +36,11 @@ int main()
     hpx::string_util::to_lower(wstr);
     HPX_TEST(wstr == L"abcdef 123 \u03b1\u20ac xyz");
 
+    // char32_t values above 0xFFFF (such as U+10041, whose low 16 bits equal
+    // 'A') must remain unchanged on 16-bit std::wint_t platforms
+    std::u32string u32str(U"AbC \U00010041 XyZ");
+    hpx::string_util::to_lower(u32str);
+    HPX_TEST(u32str == U"abc \U00010041 xyz");
+
     return hpx::util::report_errors();
 }

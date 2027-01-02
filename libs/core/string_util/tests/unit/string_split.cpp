@@ -198,5 +198,20 @@ int main()
     HPX_TEST(u32_pred(char32_t{0x80000001U}));
     HPX_TEST(!u32_pred(char32_t{0x00000001U}));
 
+    // char32_t values above 0xFFFF (such as U+10020, whose low 16 bits equal
+    // ' ') must not be treated as whitespace by is_space or split
+    HPX_TEST(hpx::string_util::is_space{}(U' '));
+    HPX_TEST(!hpx::string_util::is_space{}(U'\U00010020'));
+
+    std::vector<std::u32string> u32_tokens;
+    hpx::string_util::split(u32_tokens,
+        std::u32string(U"alpha \t a\U00010020b\nbeta"),
+        hpx::string_util::is_space{},
+        hpx::string_util::token_compress_mode::on);
+    HPX_TEST_EQ(u32_tokens.size(), std::size_t(3));
+    HPX_TEST(u32_tokens[0] == U"alpha");
+    HPX_TEST(u32_tokens[1] == U"a\U00010020b");
+    HPX_TEST(u32_tokens[2] == U"beta");
+
     return hpx::util::report_errors();
 }

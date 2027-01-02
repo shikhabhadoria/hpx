@@ -11,12 +11,12 @@
 #include <hpx/config.hpp>
 #include <hpx/util/bad_lexical_cast.hpp>
 
-#if defined(HPX_HAVE_TEXTUAL_STD_INCLUDES)
-#include <algorithm>
-#endif
 #include <cctype>
 #include <cstddef>
+#include <cwctype>
 #if defined(HPX_HAVE_TEXTUAL_STD_INCLUDES)
+#include <algorithm>
+#include <iterator>
 #include <limits>
 #include <sstream>
 #include <stdexcept>
@@ -64,8 +64,29 @@ namespace hpx::util {
         {
             auto i = s.begin();
             std::advance(i, pos);
-            i = std::find_if(
-                i, s.end(), [](int c) { return !std::isspace(c); });
+            i = std::find_if(i, s.end(), [](Char c) noexcept {
+                if constexpr (sizeof(Char) == 1)
+                {
+                    return std::isspace(static_cast<unsigned char>(c)) == 0;
+                }
+                else
+                {
+                    using unsigned_char_t = std::make_unsigned_t<Char>;
+                    using unsigned_wint_t = std::make_unsigned_t<std::wint_t>;
+                    constexpr auto max_wint = static_cast<unsigned_wint_t>(
+                        (std::numeric_limits<std::wint_t>::max)());
+                    auto const uc = static_cast<unsigned_char_t>(c);
+                    if constexpr ((std::numeric_limits<
+                                      unsigned_char_t>::max)() > max_wint)
+                    {
+                        if (uc > static_cast<unsigned_char_t>(max_wint))
+                        {
+                            return true;
+                        }
+                    }
+                    return std::iswspace(static_cast<std::wint_t>(uc)) == 0;
+                }
+            });
 
             if (i != s.end())
             {

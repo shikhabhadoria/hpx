@@ -13,6 +13,7 @@
 #if defined(HPX_HAVE_TEXTUAL_STD_INCLUDES)
 #include <algorithm>
 #include <iterator>
+#include <limits>
 #include <string>
 #include <type_traits>
 #endif
@@ -32,9 +33,20 @@ namespace hpx::string_util {
                 else
                 {
                     using unsigned_char_t = std::make_unsigned_t<CharT>;
+                    using unsigned_wint_t = std::make_unsigned_t<std::wint_t>;
+                    constexpr auto max_wint = static_cast<unsigned_wint_t>(
+                        (std::numeric_limits<std::wint_t>::max)());
+                    auto const uc = static_cast<unsigned_char_t>(c);
+                    if constexpr ((std::numeric_limits<
+                                      unsigned_char_t>::max)() > max_wint)
+                    {
+                        if (uc > static_cast<unsigned_char_t>(max_wint))
+                        {
+                            return c;
+                        }
+                    }
                     return static_cast<CharT>(
-                        std::towlower(static_cast<std::wint_t>(
-                            static_cast<unsigned_char_t>(c))));
+                        std::towlower(static_cast<std::wint_t>(uc)));
                 }
             });
     }
